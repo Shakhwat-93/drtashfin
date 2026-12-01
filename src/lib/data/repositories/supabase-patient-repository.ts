@@ -60,6 +60,14 @@ function mapPatientFromRow(row: Record<string, unknown>): Patient {
     smsConsentAt: row.sms_consent_at ? String(row.sms_consent_at) : undefined,
     smsConsentSource: row.sms_consent_source ? (row.sms_consent_source as Patient["smsConsentSource"]) : undefined,
 
+    // Patient Profile Photograph (Cloudflare R2)
+    photoR2Key: row.photo_r2_key ? String(row.photo_r2_key) : null,
+    photoUrl: row.photo_r2_key
+      ? String(row.photo_r2_key).startsWith("data:image/")
+        ? String(row.photo_r2_key)
+        : `/api/patients/${encodeURIComponent(String(row.patient_id))}/photo?v=${encodeURIComponent(String(row.updated_at || ""))}`
+      : null,
+
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -279,6 +287,9 @@ export class SupabasePatientRepository implements IPatientRepository {
         (validated.smsConsentStatus && validated.smsConsentStatus !== "unknown"
           ? "registration"
           : null),
+
+      // Patient Profile Photograph (Cloudflare R2)
+      ...(validated.photoR2Key ? { photo_r2_key: validated.photoR2Key.trim() } : {}),
     };
 
     const { data: inserted, error } = await this.client
@@ -323,6 +334,9 @@ export class SupabasePatientRepository implements IPatientRepository {
     if (validated.address !== undefined) updatePayload.address = validated.address?.trim() ?? null;
     if (validated.bloodGroup !== undefined) updatePayload.blood_group = validated.bloodGroup || null;
     if (validated.chamberId !== undefined) updatePayload.chamber_id = validated.chamberId || null;
+    if (validated.photoR2Key !== undefined) {
+      updatePayload.photo_r2_key = validated.photoR2Key?.trim() || null;
+    }
 
     // Section A: Family & Guardian Identity
     if (validated.fatherName !== undefined) updatePayload.father_name = validated.fatherName?.trim() || null;

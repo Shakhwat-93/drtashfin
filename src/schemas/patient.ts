@@ -117,6 +117,9 @@ export const createPatientSchema = z
 
     // Prescription integration
     createPrescriptionFromMedications: z.boolean().optional(),
+
+    // Patient Profile Photograph (Cloudflare R2 key or Demo Data URL)
+    photoR2Key: z.string().trim().optional().nullable().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
     const hasDob = Boolean(data.dateOfBirth && data.dateOfBirth.trim() !== "");
@@ -172,6 +175,7 @@ export const updatePatientSchema = z.object({
   smsConsentStatus: z.enum(["unknown", "opted_in", "opted_out"]).optional(),
   smsConsentAt: z.string().optional().nullable().or(z.literal("")),
   smsConsentSource: z.enum(["registration", "in_person", "profile_update", "opt_out_request", "system_default"]).optional().nullable().or(z.literal("")),
+  photoR2Key: z.string().trim().optional().nullable().or(z.literal("")),
 });
 
 export const patientQuerySchema = z.object({

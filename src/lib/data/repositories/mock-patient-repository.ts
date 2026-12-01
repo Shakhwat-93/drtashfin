@@ -278,6 +278,15 @@ export class MockPatientRepository implements IPatientRepository {
         ? { smsConsentSource: "registration" }
         : {}),
 
+      ...(validated.photoR2Key
+        ? {
+            photoR2Key: validated.photoR2Key,
+            photoUrl: validated.photoR2Key.startsWith("data:image/")
+              ? validated.photoR2Key
+              : `/api/patients/${encodeURIComponent(newPatientId)}/photo`,
+          }
+        : { photoR2Key: null, photoUrl: null }),
+
       createdAt: now,
       updatedAt: now,
     };
@@ -325,10 +334,20 @@ export class MockPatientRepository implements IPatientRepository {
       consentSource = data.smsConsentSource || "in_person";
     }
 
+    const resolvedPhotoR2Key =
+      data.photoR2Key !== undefined ? data.photoR2Key || null : existing.photoR2Key ?? null;
+    const resolvedPhotoUrl = resolvedPhotoR2Key
+      ? resolvedPhotoR2Key.startsWith("data:image/")
+        ? resolvedPhotoR2Key
+        : `/api/patients/${encodeURIComponent(existing.patientId)}/photo?v=${encodeURIComponent(now)}`
+      : null;
+
     const updated: Patient = {
       ...existing,
       ...data,
       ...(data.smsConsentStatus !== undefined ? { smsConsentStatus: data.smsConsentStatus, smsConsentAt: consentAt, smsConsentSource: consentSource } : {}),
+      photoR2Key: resolvedPhotoR2Key,
+      photoUrl: resolvedPhotoUrl,
       age: computedAge,
       updatedAt: now,
     };

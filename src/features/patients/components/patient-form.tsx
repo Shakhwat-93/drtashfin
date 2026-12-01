@@ -26,6 +26,7 @@ import { calculateAgeFromDob } from "@/lib/date-utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { PatientPhotoUploader } from "./patient-photo-uploader";
 
 export interface PatientFormProps {
   mode: "create" | "edit";
@@ -72,6 +73,9 @@ export function PatientForm({
   className,
 }: PatientFormProps) {
   // Section A: Patient Identity & Family
+  const [photoR2Key, setPhotoR2Key] = React.useState<string | null>(
+    initialData?.photoR2Key || null
+  );
   const [name, setName] = React.useState(initialData?.name || "");
   const [dateOfBirth, setDateOfBirth] = React.useState(
     initialData?.dateOfBirth || ""
@@ -487,6 +491,9 @@ export function PatientForm({
 
       // Prescription Integration from Current Medications
       createPrescriptionFromMedications,
+
+      // Patient Profile Photograph (Cloudflare R2)
+      photoR2Key: photoR2Key ?? null,
     };
 
     // Zod validation
@@ -658,6 +665,16 @@ export function PatientForm({
             Section A &mdash; Patient Identity & Family
           </h4>
         </div>
+
+        {/* Patient Profile Photograph Upload (Cloudflare R2) */}
+        <PatientPhotoUploader
+          patientId={initialData?.patientId || nextPatientId}
+          patientName={name}
+          initialPhotoR2Key={initialData?.photoR2Key}
+          initialPhotoUrl={initialData?.photoUrl}
+          onChange={(key) => setPhotoR2Key(key)}
+          disabled={isSubmitting}
+        />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* Full Name */}

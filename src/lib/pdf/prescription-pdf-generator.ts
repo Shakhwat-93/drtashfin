@@ -4,6 +4,7 @@ import path from "path";
 import { Prescription } from "@/types/prescription";
 import { Patient } from "@/types/patient";
 import { getDoctorProfile } from "@/config/doctor-profile";
+import { generatePatientQrBuffer } from "@/lib/qr/patient-qr";
 
 export interface GeneratePrescriptionPdfOptions {
   prescription: Prescription;
@@ -31,6 +32,17 @@ export async function generatePrescriptionPdf({
   isDemo = false,
 }: GeneratePrescriptionPdfOptions): Promise<Buffer> {
   const doctorProfile = getDoctorProfile(isDemo);
+
+  let patientQrBuffer: Buffer | null = null;
+  try {
+    patientQrBuffer = await generatePatientQrBuffer(patient.patientId, {
+      width: 160,
+      margin: 1,
+    });
+  } catch {
+    patientQrBuffer = null;
+  }
+
   return new Promise<Buffer>((resolve, reject) => {
     try {
       const doc = new PDFDocument({
@@ -156,26 +168,26 @@ export async function generatePrescriptionPdf({
         .lineTo(pageWidth - margin, headerBottomY)
         .stroke();
 
-      // Patient Demographics Box
+      // Patient Demographics Box + Scannable Patient QR Code
       const patientBoxY = headerBottomY + 10;
-      const patientBoxHeight = 44;
+      const patientBoxHeight = patientQrBuffer ? 62 : 44;
 
       doc
         .rect(margin, patientBoxY, contentWidth, patientBoxHeight)
         .fillAndStroke("#FAF8F5", "#EAE3D9");
 
-      // Patient Box Inner Content (4 columns)
-      const col1X = margin + 12;
-      const col2X = margin + 170;
-      const col3X = margin + 280;
-      const col4X = margin + 400;
-      const labelY = patientBoxY + 8;
-      const valY = patientBoxY + 22;
+      // Patient Box Inner Content (4 columns on left; QR code on right if generated)
+      const col1X = margin + 10;
+      const col2X = patientQrBuffer ? margin + 150 : margin + 170;
+      const col3X = patientQrBuffer ? margin + 245 : margin + 280;
+      const col4X = patientQrBuffer ? margin + 350 : margin + 400;
+      const labelY = patientBoxY + (patientQrBuffer ? 14 : 8);
+      const valY = patientBoxY + (patientQrBuffer ? 28 : 22);
 
       // Col 1: Name
       doc.font(fontReg).fontSize(7.5).fillColor("#7A746F").text("PATIENT NAME", col1X, labelY);
       doc.font(fontBold).fontSize(10).fillColor("#201C1A").text(patient.name, col1X, valY, {
-        width: 150,
+        width: patientQrBuffer ? 132 : 150,
         height: 16,
         ellipsis: true,
       });
@@ -196,6 +208,28 @@ export async function generatePrescriptionPdf({
       doc.font(fontReg).fontSize(7.5).fillColor("#7A746F").text("WEIGHT / BLOOD", col4X, labelY);
       const weightBlood = `${patient.weight ? `${patient.weight} kg` : "—"} • ${patient.bloodGroup || "—"}`;
       doc.font(fontBold).fontSize(9.5).fillColor("#201C1A").text(weightBlood, col4X, valY);
+
+      // Embedded Scannable QR Code (Right side of Patient Demographics Box)
+      if (patientQrBuffer) {
+        const qrSize = 46;
+        const qrX = margin + contentWidth - qrSize - 10;
+        const qrY = patientBoxY + 4;
+        doc
+          .rect(qrX - 2, qrY - 1, qrSize + 4, qrSize + 2)
+          .fill("#FFFFFF");
+        doc.image(patientQrBuffer, qrX, qrY, {
+          width: qrSize,
+          height: qrSize,
+        });
+        doc
+          .font(fontReg)
+          .fontSize(6)
+          .fillColor("#7A746F")
+          .text("SCAN PROFILE", qrX - 4, qrY + qrSize + 2, {
+            width: qrSize + 8,
+            align: "center",
+          });
+      }
 
       // ℞ Monogram & Medications Header
       let currentY = patientBoxY + patientBoxHeight + 16;

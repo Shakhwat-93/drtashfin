@@ -24,6 +24,7 @@ import {
   HeartPulse,
   Briefcase,
   FileCheck,
+  QrCode,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminShell } from "@/components/layout/admin-shell";
@@ -34,7 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePatient } from "@/features/patients";
+import { usePatient, PatientQrModal } from "@/features/patients";
 import { ConsultationHistoryList } from "@/features/consultations";
 import { usePrescriptions, PrescriptionCard } from "@/features/prescriptions";
 import { FollowUpManager, useFollowUps } from "@/features/follow-ups";
@@ -82,6 +83,8 @@ export default function PatientProfilePage({
   const [activeTab, setActiveTab] = React.useState("overview");
   const [isProcedureModalOpen, setIsProcedureModalOpen] = React.useState(false);
   const [isDischargeModalOpen, setIsDischargeModalOpen] = React.useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = React.useState(false);
+  const [photoLoadFailed, setPhotoLoadFailed] = React.useState(false);
 
   const prefix = patient?.patientId.split("-")[0] || "";
   const patientChamber =
@@ -184,7 +187,16 @@ export default function PatientProfilePage({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsQrModalOpen(true)}
+              className="gap-1.5 h-8 text-xs"
+            >
+              <QrCode className="h-3.5 w-3.5 text-[#DE4F3C]" />
+              <span>Patient QR Code</span>
+            </Button>
             <Link href={`/patients/${patient.patientId}/edit`}>
               <Button
                 variant="outline"
@@ -215,8 +227,18 @@ export default function PatientProfilePage({
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             {/* Identity Info */}
             <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-              <div className="flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-serif text-xl sm:text-2xl font-bold">
-                {patient.name.charAt(0).toUpperCase()}
+              <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl overflow-hidden bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-serif text-xl sm:text-2xl font-bold shadow-2xs">
+                {patient.photoUrl && !photoLoadFailed ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={patient.photoUrl}
+                    alt={patient.name}
+                    className="h-full w-full object-cover"
+                    onError={() => setPhotoLoadFailed(true)}
+                  />
+                ) : (
+                  patient.name.charAt(0).toUpperCase()
+                )}
               </div>
 
               <div className="space-y-1.5 min-w-0 flex-1">
@@ -1114,6 +1136,17 @@ export default function PatientProfilePage({
               refreshDischarges();
               setActiveTab("discharges");
             }}
+          />
+        )}
+        {/* Patient QR Identity Card Modal */}
+        {patient && (
+          <PatientQrModal
+            isOpen={isQrModalOpen}
+            onClose={() => setIsQrModalOpen(false)}
+            patientId={patient.patientId}
+            patientName={patient.name}
+            phone={patient.phone}
+            chamberName={patientChamber?.name}
           />
         )}
       </PageContainer>

@@ -151,8 +151,18 @@ export function PatientListTable({
               {/* Name & Subtitle */}
               <TableCell label="Patient Details">
                 <div className="flex items-center justify-end md:justify-start gap-2.5 sm:gap-3 min-w-0">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-semibold text-xs">
-                    {patient.name.charAt(0).toUpperCase()}
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full overflow-hidden bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-semibold text-xs">
+                    {patient.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={patient.photoUrl}
+                        alt={patient.name}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      patient.name.charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="min-w-0 flex flex-col text-left">
                     <Link

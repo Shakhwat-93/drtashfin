@@ -42,6 +42,10 @@ export interface Patient {
   smsConsentAt?: string | null;
   smsConsentSource?: SmsConsentSource | null;
 
+  // Patient Profile Photograph (Cloudflare R2)
+  photoR2Key?: string | null;
+  photoUrl?: string | null;
+
   createdAt: string; // ISO timestamp
   updatedAt: string; // ISO timestamp
 }
@@ -98,6 +102,9 @@ export interface CreatePatientDTO {
 
   // Optional create initial prescription from current medications
   createPrescriptionFromMedications?: boolean;
+
+  // Optional patient profile photograph R2 object key
+  photoR2Key?: string | null;
 }
 
 export interface UpdatePatientDTO {
@@ -136,6 +143,9 @@ export interface UpdatePatientDTO {
   smsConsentStatus?: SmsConsentStatus;
   smsConsentAt?: string | null;
   smsConsentSource?: SmsConsentSource | null;
+
+  // Patient Profile Photograph (Cloudflare R2)
+  photoR2Key?: string | null;
 }
 
 export interface PatientQueryParams extends PaginationParams, SortParams {

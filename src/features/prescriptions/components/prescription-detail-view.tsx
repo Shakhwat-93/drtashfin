@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { getDoctorProfile } from "@/config/doctor-profile";
 import { useDemoMode } from "@/hooks/use-demo-mode";
+import { PatientQrCode } from "@/features/patients/components/patient-qr-code";
 import { usePrescriptionArchive } from "../hooks/use-prescription-archive";
 
 export interface PrescriptionDetailViewProps {
@@ -456,32 +457,45 @@ export function PrescriptionDetailView({
           </div>
         </div>
 
-        {/* Patient Identity Strip */}
+        {/* Patient Identity Strip + Scannable Patient QR Code */}
         <div className="rounded-xl border border-[#EAE3D9] bg-[#FAF8F5] p-3.5 sm:p-4 text-xs">
-          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="min-w-0">
-              <span className="text-[#7A746F] block text-[11px]">Patient Name:</span>
-              <strong className="text-sm font-serif font-bold text-[#201C1A] break-words">
-                {patient.name}
-              </strong>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 flex-1 min-w-0">
+              <div className="min-w-0">
+                <span className="text-[#7A746F] block text-[11px]">Patient Name:</span>
+                <strong className="text-sm font-serif font-bold text-[#201C1A] break-words">
+                  {patient.name}
+                </strong>
+              </div>
+              <div className="min-w-0">
+                <span className="text-[#7A746F] block text-[11px]">Patient ID:</span>
+                <span className="font-mono font-semibold text-[#201C1A] break-words">
+                  {patient.patientId}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#7A746F] block text-[11px]">Age / Gender:</span>
+                <span className="font-medium text-[#201C1A]">
+                  {patient.age} yrs • {patient.gender}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#7A746F] block text-[11px]">Weight / Blood:</span>
+                <span className="font-medium text-[#201C1A]">
+                  {patient.weight ? `${patient.weight} kg` : "—"} • {patient.bloodGroup || "—"}
+                </span>
+              </div>
             </div>
-            <div className="min-w-0">
-              <span className="text-[#7A746F] block text-[11px]">Patient ID:</span>
-              <span className="font-mono font-semibold text-[#201C1A] break-words">
-                {patient.patientId}
-              </span>
-            </div>
-            <div>
-              <span className="text-[#7A746F] block text-[11px]">Age / Gender:</span>
-              <span className="font-medium text-[#201C1A]">
-                {patient.age} yrs • {patient.gender}
-              </span>
-            </div>
-            <div>
-              <span className="text-[#7A746F] block text-[11px]">Weight / Blood:</span>
-              <span className="font-medium text-[#201C1A]">
-                {patient.weight ? `${patient.weight} kg` : "—"} • {patient.bloodGroup || "—"}
-              </span>
+
+            <div className="shrink-0 flex justify-start sm:justify-end">
+              <PatientQrCode
+                patientId={patient.patientId}
+                patientName={patient.name}
+                size={68}
+                showCaption={true}
+                caption="Scan Profile"
+                className="p-1.5 shadow-2xs"
+              />
             </div>
           </div>
         </div>
