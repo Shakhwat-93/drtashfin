@@ -61,11 +61,15 @@ function mapPatientFromRow(row: Record<string, unknown>): Patient {
     smsConsentSource: row.sms_consent_source ? (row.sms_consent_source as Patient["smsConsentSource"]) : undefined,
 
     // Patient Profile Photograph (Cloudflare R2)
+    // When photo_r2_key column is not yet migrated in Postgres, still point to the authenticated
+    // /api/patients/[patientId]/photo endpoint which resolves the latest R2 object by prefix.
     photoR2Key: row.photo_r2_key ? String(row.photo_r2_key) : null,
     photoUrl: row.photo_r2_key
       ? String(row.photo_r2_key).startsWith("data:image/")
         ? String(row.photo_r2_key)
         : `/api/patients/${encodeURIComponent(String(row.patient_id))}/photo?v=${encodeURIComponent(String(row.updated_at || ""))}`
+      : !("photo_r2_key" in row)
+      ? `/api/patients/${encodeURIComponent(String(row.patient_id))}/photo?v=${encodeURIComponent(String(row.updated_at || ""))}`
       : null,
 
     createdAt: String(row.created_at),
@@ -292,11 +296,29 @@ export class SupabasePatientRepository implements IPatientRepository {
       ...(validated.photoR2Key ? { photo_r2_key: validated.photoR2Key.trim() } : {}),
     };
 
-    const { data: inserted, error } = await this.client
+    let { data: inserted, error } = await this.client
       .from("patients")
       .insert(payload)
       .select()
       .single();
+
+    // Backward compatibility: if migration 017 (photo_r2_key) has not been applied yet,
+    // retry without photo_r2_key (photo is still stored in R2 under patients/photos/{patientId}/).
+    if (
+      error &&
+      "photo_r2_key" in payload &&
+      (error.code === "PGRST204" || error.message?.includes("photo_r2_key"))
+    ) {
+      const { photo_r2_key: _ignored, ...fallbackPayload } = payload;
+      void _ignored;
+      const retry = await this.client
+        .from("patients")
+        .insert(fallbackPayload)
+        .select()
+        .single();
+      inserted = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       if (error.code === "23505") {
@@ -384,12 +406,34 @@ export class SupabasePatientRepository implements IPatientRepository {
       updatePayload.age = validated.age;
     }
 
-    const { data: updated, error } = await this.client
+    let { data: updated, error } = await this.client
       .from("patients")
       .update(updatePayload)
       .eq("id", existing.id)
       .select()
       .single();
+
+    // Backward compatibility: if migration 017 (photo_r2_key) has not been applied yet,
+    // retry without photo_r2_key so clinical updates succeed while R2 holds the photo.
+    if (
+      error &&
+      "photo_r2_key" in updatePayload &&
+      (error.code === "PGRST204" || error.message?.includes("photo_r2_key"))
+    ) {
+      const { photo_r2_key: _ignored, ...fallbackUpdate } = updatePayload;
+      void _ignored;
+      if (Object.keys(fallbackUpdate).length === 0) {
+        return existing;
+      }
+      const retry = await this.client
+        .from("patients")
+        .update(fallbackUpdate)
+        .eq("id", existing.id)
+        .select()
+        .single();
+      updated = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       throw new DataError(`Failed to update patient: ${error.message}`, error.code);

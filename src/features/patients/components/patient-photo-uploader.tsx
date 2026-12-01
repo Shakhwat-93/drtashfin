@@ -113,12 +113,22 @@ export function PatientPhotoUploader({
     }
   };
 
-  const handleRemove = () => {
+  const handleRemove = async () => {
     setPreviewUrl(null);
     setPhotoKey(null);
     setUploadSuccess(false);
     setError(null);
     onChange(null, null);
+
+    if (patientId) {
+      try {
+        await fetch(`/api/patients/${encodeURIComponent(patientId)}/photo`, {
+          method: "DELETE",
+        });
+      } catch {
+        // Non-blocking cleanup
+      }
+    }
   };
 
   return (
