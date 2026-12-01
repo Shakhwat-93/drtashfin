@@ -18,11 +18,27 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
-function PatientRowAvatar({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
+export function PatientRowAvatar({
+  name,
+  photoUrl,
+  size = "md",
+}: {
+  name: string;
+  photoUrl?: string | null;
+  size?: "sm" | "md";
+}) {
   const [failed, setFailed] = React.useState(false);
 
+  React.useEffect(() => {
+    setFailed(false);
+  }, [photoUrl]);
+
+  const sizeClass = size === "sm" ? "h-8 w-8 text-xs" : "h-9 w-9 text-xs";
+
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full overflow-hidden bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-semibold text-xs">
+    <div
+      className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full overflow-hidden bg-[#FAF5EE] border border-[#EAE3D9] text-[#DE4F3C] font-semibold shadow-2xs`}
+    >
       {photoUrl && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

@@ -45,7 +45,7 @@ import {
   Skeleton,
   EmptyState,
 } from "@/components/ui";
-import { usePatients, useDashboardMetrics } from "@/features/patients";
+import { usePatients, useDashboardMetrics, PatientRowAvatar } from "@/features/patients";
 import { useChamber } from "@/features/chamber";
 import { Gender, BloodGroup } from "@/types";
 import { calculateAgeFromDob } from "@/lib/date-utils";
@@ -366,16 +366,23 @@ export default function DashboardPage() {
                         patients.map((patient) => (
                           <TableRow key={patient.id}>
                             <TableCell label="Patient">
-                              <div className="flex flex-col items-end md:items-start text-right md:text-left">
-                                <Link
-                                  href={`/patients/${patient.patientId}`}
-                                  className="font-serif text-sm font-medium text-[#201C1A] hover:text-[#DE4F3C] transition-colors"
-                                >
-                                  {patient.name}
-                                </Link>
-                                <span className="text-[11px] text-[#7A746F]">
-                                  {patient.patientId} · {patient.age}y · {patient.gender}
-                                </span>
+                              <div className="flex items-center justify-end md:justify-start gap-2.5 min-w-0">
+                                <PatientRowAvatar
+                                  name={patient.name}
+                                  photoUrl={patient.photoUrl}
+                                  size="sm"
+                                />
+                                <div className="flex flex-col items-end md:items-start text-right md:text-left min-w-0">
+                                  <Link
+                                    href={`/patients/${patient.patientId}`}
+                                    className="font-serif text-sm font-medium text-[#201C1A] hover:text-[#DE4F3C] transition-colors truncate max-w-full"
+                                  >
+                                    {patient.name}
+                                  </Link>
+                                  <span className="text-[11px] text-[#7A746F]">
+                                    {patient.patientId} · {patient.age}y · {patient.gender}
+                                  </span>
+                                </div>
                               </div>
                             </TableCell>
                             <TableCell
